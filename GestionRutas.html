@@ -409,11 +409,13 @@ var editingId=null;
 
 // ═══════════ API ═══════════
 async function apiGet(action){
-  var r=await fetch(apiUrl+'?action='+action,{redirect:'follow'});
+  var proxyUrl='https://cors-anywhere.herokuapp.com/';
+  var r=await fetch(proxyUrl+apiUrl+'?action='+action,{redirect:'follow'});
   var d=await r.json();if(d.error)throw new Error(d.error);return d;
 }
 async function apiPost(payload){
-  var r=await fetch(apiUrl,{method:'POST',body:JSON.stringify(payload),redirect:'follow'});
+  var proxyUrl='https://cors-anywhere.herokuapp.com/';
+  var r=await fetch(proxyUrl+apiUrl,{
   var d=await r.json();if(d.error)throw new Error(d.error);return d;
 }
 function hasApi(){return!!apiUrl;}
