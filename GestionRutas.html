@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GestiónRutas</title>
+<meta name="theme-color" content="#0F1E35">
+<meta name="description" content="Gestión y control de rutas de entrega">
+<meta name="application-name" content="GestiónRutas">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GestiónRutas">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0F1E35;--navy-mid:#1A3255;--blue:#1B6CA8;
+  --accent:#E8A020;--accent2:#3FC4A0;
+  --light-bg:#F4F7FB;--card-bg:#FFFFFF;--border:#D4E1F0;
+  --text:#1A2B40;--muted:#6A84A0;--danger:#E03A3A;--success:#22AA72;
+  --radius:14px;--shadow:0 4px 20px rgba(15,30,53,.10);--shadow-lg:0 8px 40px rgba(15,30,53,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'DM Sans',sans-serif;background:var(--light-bg);color:var(--text);min-height:100vh;padding-bottom:60px;overscroll-behavior:none;}
+
+/* HEADER */
+.app-header{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-mid) 60%,var(--blue) 100%);
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 18px 0;
+  position:sticky;top:0;z-index:100;overflow:hidden;
+}
+.app-header::before{content:'';position:absolute;top:-30px;right:-30px;width:160px;height:160px;border-radius:50%;background:rgba(232,160,32,.15);pointer-events:none;}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.app-logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:36px;height:36px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.app-title{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;color:#fff;letter-spacing:-.3px;}
+.app-subtitle{font-size:11px;color:rgba(255,255,255,.5);margin-top:1px;}
+.header-right{display:flex;align-items:center;gap:8px;}
+.sync-pill{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:4px 10px;font-size:11px;color:rgba(255,255,255,.8);font-weight:600;transition:all .3s;}
+.sync-pill.syncing{border-color:rgba(232,160,32,.5);color:var(--accent);}
+.sync-pill.ok{border-color:rgba(63,196,160,.5);color:var(--accent2);}
+.sync-pill.err{border-color:rgba(224,58,58,.5);color:#ff8080;}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.sync-pill.syncing .sync-dot{animation:pulse .9s infinite;}
+.btn-icon{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;}
+.btn-icon:active{background:rgba(255,255,255,.25);}
+.tab-bar{display:flex;gap:6px;padding-bottom:14px;}
+.tab-btn{flex:1;padding:9px 4px;border:1.5px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.6);font-family:'DM Sans',sans-serif;font-size:11.5px;font-weight:600;cursor:pointer;transition:all .2s;}
+.tab-btn.active{background:var(--accent);border-color:var(--accent);color:var(--navy);}
+
+/* VIEWS */
+.view{display:none;padding:16px;}
+.view.active{display:block;}
+
+/* CARDS */
+.card{background:var(--card-bg);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin-bottom:14px;}
+.card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:7px;}
+.card-title .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);}
+
+/* FORM */
+.field-group{display:grid;gap:12px;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.field input,.field select,.field textarea{width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);background:#FAFCFF;outline:none;transition:border-color .2s,box-shadow .2s;appearance:none;-webkit-appearance:none;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(27,108,168,.12);background:#fff;}
+.field input[readonly]{background:#EEF4FB;color:var(--blue);font-weight:600;border-color:transparent;}
+.field textarea{resize:none;min-height:72px;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+input[type=number]{-moz-appearance:textfield;}
+
+.pct-display{background:linear-gradient(135deg,#1B6CA8 0%,#0F1E35 100%);border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;margin-top:4px;}
+.pct-label{font-size:12px;color:rgba(255,255,255,.7);font-weight:500;}
+.pct-value{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--accent);}
+
+.cred-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--light-bg);border-radius:9px;margin-bottom:8px;}
+.cred-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.cred-icon.u{background:rgba(63,196,160,.15);}
+.cred-icon.p{background:rgba(232,160,32,.15);}
+.cred-info{flex:1;min-width:0;}
+.cred-key{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;}
+.cred-val{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cred-val.empty{color:var(--muted);font-style:italic;font-weight:400;font-size:12px;}
+
+/* BUTTONS */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border:none;border-radius:12px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.2px;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:linear-gradient(135deg,var(--blue) 0%,var(--navy) 100%);color:#fff;box-shadow:0 4px 16px rgba(27,108,168,.35);}
+.btn-accent{background:linear-gradient(135deg,var(--accent) 0%,#D4880F 100%);color:var(--navy);box-shadow:0 4px 16px rgba(232,160,32,.30);}
+.btn-success{background:linear-gradient(135deg,var(--accent2) 0%,#1E9E70 100%);color:#fff;}
+.btn-danger{background:linear-gradient(135deg,#E03A3A 0%,#AA1818 100%);color:#fff;}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--muted);}
+.btn-sm{width:auto;padding:8px 14px;font-size:12px;border-radius:8px;}
+.btn-loading{opacity:.65;pointer-events:none;}
+
+/* RECORDS */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.stat-box{background:var(--card-bg);border-radius:12px;padding:14px 10px;text-align:center;box-shadow:var(--shadow);}
+.stat-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--navy);}
+.stat-lbl{font-size:10px;color:var(--muted);margin-top:2px;font-weight:600;}
+
+.record-card{background:var(--card-bg);border-radius:var(--radius);padding:14px 54px 14px 16px;margin-bottom:10px;box-shadow:var(--shadow);position:relative;border-left:4px solid var(--blue);}
+.record-card.estado-abierta{border-left-color:var(--success);}
+.record-card.estado-cerrada{border-left-color:var(--danger);}
+.record-card.estado-en-proceso{border-left-color:var(--accent);}
+.record-card.estado-suspendida{border-left-color:var(--muted);}
+.rec-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;}
+.rec-ruta{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;color:var(--navy);}
+.rec-fecha{font-size:11px;color:var(--muted);font-weight:500;white-space:nowrap;}
+.rec-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+.rec-chip{font-size:11px;padding:3px 9px;border-radius:20px;background:var(--light-bg);color:var(--muted);font-weight:600;}
+.rec-chip.hi{background:rgba(27,108,168,.10);color:var(--blue);}
+.rec-actions{position:absolute;top:0;right:0;bottom:0;width:54px;display:flex;flex-direction:column;border-left:1px solid var(--border);}
+.rec-btn{flex:1;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:background .15s;}
+.rec-btn.edit{color:var(--blue);}
+.rec-btn.del{color:var(--danger);border-top:1px solid var(--border);}
+.rec-btn.edit:active{background:rgba(27,108,168,.1);}
+.rec-btn.del:active{background:rgba(224,58,58,.1);}
+.status-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.status-abierta{background:rgba(34,170,114,.15);color:var(--success);}
+.status-cerrada{background:rgba(224,58,58,.12);color:var(--danger);}
+.status-en-proceso{background:rgba(232,160,32,.15);color:var(--accent);}
+.status-suspendida{background:rgba(106,132,160,.15);color:var(--muted);}
+.empty-state{text-align:center;padding:48px 20px;color:var(--muted);}
+.empty-icon{font-size:48px;margin-bottom:12px;}
+.empty-text{font-size:14px;font-weight:500;line-height:1.6;}
+
+/* LISTS */
+.list-items{display:flex;flex-direction:column;gap:6px;}
+.list-item{display:flex;align-items:center;gap:8px;background:var(--light-bg);border-radius:9px;padding:8px 10px;}
+.list-item input{flex:1;border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);outline:none;padding:2px 0;}
+.list-item-del{color:var(--danger);font-size:18px;cursor:pointer;flex-shrink:0;opacity:.55;}
+.list-item-del:active{opacity:1;}
+.cred-table{width:100%;border-collapse:collapse;margin-top:6px;}
+.cred-table th{text-align:left;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:6px 4px;border-bottom:1.5px solid var(--border);}
+.cred-table td{padding:4px;}
+.cred-table input{width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:'DM Sans',sans-serif;font-size:12px;background:#FAFCFF;color:var(--text);outline:none;}
+.cred-table input:focus{border-color:var(--blue);}
+.add-item-row{display:flex;gap:8px;margin-top:8px;}
+.add-item-row input{flex:1;padding:9px 12px;border:1.5px dashed var(--border);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:#fff;outline:none;}
+.add-item-row input:focus{border-color:var(--blue);}
+
+/* MODALS */
+.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(15,30,53,.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;}
+.modal-overlay.hidden{display:none;}
+
+/* Setup modal — center card */
+.modal-card{background:#fff;border-radius:20px;width:calc(100% - 32px);max-width:480px;padding:24px;max-height:90vh;overflow-y:auto;}
+.modal-card-icon{font-size:40px;text-align:center;margin-bottom:10px;}
+.modal-card-title{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;color:var(--navy);text-align:center;}
+.modal-card-sub{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5;text-align:center;margin-bottom:20px;}
+.steps{display:flex;flex-direction:column;gap:10px;margin-bottom:18px;}
+.step{display:flex;gap:12px;align-items:flex-start;}
+.step-num{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.step-txt{font-size:12.5px;color:var(--text);line-height:1.5;}
+.step-txt strong{color:var(--navy);}
+.install-tip{background:linear-gradient(135deg,rgba(63,196,160,.1) 0%,rgba(27,108,168,.1) 100%);border:1px solid rgba(63,196,160,.3);border-radius:10px;padding:12px 14px;margin-top:14px;font-size:12px;color:var(--text);line-height:1.6;}
+.install-tip strong{color:var(--blue);}
+
+/* Edit modal — bottom sheet */
+.modal-overlay.bottom{align-items:flex-end;}
+.modal-sheet{width:100%;max-height:92vh;background:var(--light-bg);border-radius:20px 20px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .35s cubic-bezier(.34,1.1,.64,1);}
+.modal-overlay.bottom:not(.hidden) .modal-sheet{transform:translateY(0);}
+.sheet-handle-bar{padding:12px 0 0;display:flex;justify-content:center;flex-shrink:0;}
+.sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--border);}
+.sheet-title-row{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.sheet-title{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:var(--navy);}
+.sheet-close{width:30px;height:30px;border-radius:50%;background:var(--light-bg);border:none;cursor:pointer;font-size:16px;color:var(--muted);display:flex;align-items:center;justify-content:center;}
+.sheet-scroll{flex:1;overflow-y:auto;padding:14px 16px 32px;}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--navy);color:#fff;padding:11px 22px;border-radius:30px;font-size:13px;font-weight:600;box-shadow:var(--shadow-lg);z-index:9999;transition:transform .35s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+#toast.ok{background:var(--success);}
+#toast.err{background:var(--danger);}
+#toast.warn{background:var(--accent);color:var(--navy);}
+
+/* INSTALL BANNER */
+#installBanner{display:none;background:linear-gradient(135deg,var(--accent) 0%,#D4880F 100%);padding:12px 16px;align-items:center;gap:10px;cursor:pointer;}
+#installBanner.visible{display:flex;}
+#installBanner span{font-size:13px;font-weight:600;color:var(--navy);flex:1;}
+</style>
+</head>
+<body>
+
+<!-- ═══ SETUP MODAL ═══ -->
+<div id="setupModal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <div class="modal-card-icon">🔗</div>
+    <div class="modal-card-title">Conectar Google Sheets</div>
+    <div class="modal-card-sub">Vincula la app a tu hoja de cálculo para sincronizar datos en tiempo real.</div>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-txt">Abre tu <strong>Google Sheets</strong> → <strong>Extensiones</strong> → <strong>Apps Script</strong></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-txt">Borra todo el contenido, pega el código de <strong>AppsScript_GestionRutas.txt</strong> y guarda (Ctrl+S)</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-txt">Clic en <strong>Implementar → Nueva implementación</strong>. Tipo: <strong>Aplicación web</strong>. Ejecutar como: <strong>Yo</strong>. Acceso: <strong>Cualquier persona</strong>. Haz clic en Implementar y autoriza</div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-txt">Copia la <strong>URL de implementación</strong> y pégala aquí:</div></div>
+    </div>
+    <div class="field">
+      <label>URL del Apps Script</label>
+      <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="btn btn-primary" onclick="saveApiUrl()" style="margin-top:14px" id="connectBtn">🔗 Conectar y Configurar Hojas</button>
+    <div class="install-tip">
+      📲 <strong>Instalar como app en tu móvil:</strong><br>
+      <strong>iOS/Safari:</strong> Toca Compartir → "Añadir a pantalla de inicio"<br>
+      <strong>Android/Chrome:</strong> Menú ⋮ → "Añadir a pantalla de inicio"
+    </div>
+  </div>
+</div>
+
+<!-- ═══ EDIT MODAL (Bottom Sheet) ═══ -->
+<div id="editModal" class="modal-overlay bottom hidden" onclick="overlayClick(event,'editModal')">
+  <div class="modal-sheet">
+    <div class="sheet-handle-bar"><div class="sheet-handle"></div></div>
+    <div class="sheet-title-row">
+      <span class="sheet-title">✏️ Editar Registro</span>
+      <button class="sheet-close" onclick="closeEdit()">✕</button>
+    </div>
+    <div class="sheet-scroll">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Identificación</div>
+        <div class="field-group">
+          <div class="field"><label>Fecha</label><input type="date" id="e-fecha"></div>
+          <div class="field-row">
+            <div class="field"><label>Driver</label><select id="e-driver"></select></div>
+            <div class="field"><label>Estado Ruta</label><select id="e-estadoRuta"></select></div>
+          </div>
+          <div class="field"><label>Ruta</label><select id="e-ruta"></select></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Totales</div>
+        <div class="field-row">
+          <div class="field"><label>Total Dobles</label><input type="number" id="e-totalDobles" placeholder="0" min="0" oninput="calcPctEdit()"></div>
+          <div class="field"><label>Total Regulares</label><input type="number" id="e-totalRegulares" placeholder="0" min="0" oninput="calcPctEdit()"></div>
+        </div>
+        <div class="pct-display" style="margin-top:10px"><span class="pct-label">% DE LA RUTA</span><span class="pct-value" id="e-pctRuta">0%</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--danger)"></span>Retornos y Deducciones</div>
+        <div class="field-row">
+          <div class="field"><label>Retornos 24h</label><input type="number" id="e-ret24" placeholder="0" min="0"></div>
+          <div class="field"><label>Retornos 48h</label><input type="number" id="e-ret48" placeholder="0" min="0"></div>
+        </div>
+        <div class="field-row" style="margin-top:10px">
+          <div class="field"><label>Retornos 72h</label><input type="number" id="e-ret72" placeholder="0" min="0"></div>
+          <div class="field"><label>Deducciones</label><input type="number" id="e-deducciones" placeholder="0" min="0"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--navy-mid)"></span>Notas</div>
+        <div class="field"><textarea id="e-notas" placeholder="Observaciones adicionales..."></textarea></div>
+      </div>
+      <button class="btn btn-primary" onclick="saveEdit()" id="updateBtn" style="margin-bottom:10px">✅ Actualizar Registro</button>
+      <button class="btn btn-outline" onclick="closeEdit()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ INSTALL BANNER ═══ -->
+<div id="installBanner" onclick="promptInstall()">
+  <span>📲 Instalar GestiónRutas en este dispositivo</span>
+  <span style="color:var(--navy);opacity:.6;font-size:18px" onclick="event.stopPropagation();document.getElementById('installBanner').classList.remove('visible')">✕</span>
+</div>
+
+<!-- ═══ HEADER ═══ -->
+<header class="app-header">
+  <div class="header-top">
+    <div class="app-logo">
+      <div class="logo-icon">🚚</div>
+      <div>
+        <div class="app-title">GestiónRutas</div>
+        <div class="app-subtitle" id="headerDate">—</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="sync-pill" id="syncPill"><div class="sync-dot"></div><span id="syncTxt">—</span></div>
+      <div class="btn-icon" onclick="openSetup()">⚙️</div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('registro')">📋 Registro</button>
+    <button class="tab-btn" onclick="switchTab('historial')">📁 Historial</button>
+    <button class="tab-btn" onclick="switchTab('listas')">⚙️ Listas</button>
+  </div>
+</header>
+<div id="toast"></div>
+
+<!-- ═══ TAB: REGISTRO ═══ -->
+<div id="view-registro" class="view active">
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Identificación</div>
+    <div class="field-group">
+      <div class="field"><label>Fecha</label><input type="date" id="fecha"></div>
+      <div class="field-row">
+        <div class="field"><label>Driver</label><select id="driver"><option value="">— Seleccionar —</option></select></div>
+        <div class="field"><label>Estado de la Ruta</label><select id="estadoRuta"><option value="">— Seleccionar —</option></select></div>
+      </div>
+      <div class="field"><label>Ruta</label><select id="ruta" onchange="actualizarCred()"><option value="">— Seleccionar —</option></select></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Totales</div>
+    <div class="field-group">
+      <div class="field-row">
+        <div class="field"><label>Total Dobles</label><input type="number" id="totalDobles" placeholder="0" min="0" oninput="calcPct()"></div>
+        <div class="field"><label>Total Regulares</label><input type="number" id="totalRegulares" placeholder="0" min="0" oninput="calcPct()"></div>
+      </div>
+      <div class="pct-display"><span class="pct-label">% DE LA RUTA</span><span class="pct-value" id="pctRuta">0%</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--danger)"></span>Retornos y Deducciones</div>
+    <div class="field-group">
+      <div class="field-row">
+        <div class="field"><label>Retornos 24h</label><input type="number" id="ret24" placeholder="0" min="0"></div>
+        <div class="field"><label>Retornos 48h</label><input type="number" id="ret48" placeholder="0" min="0"></div>
+      </div>
+      <div class="field-row" style="margin-top:2px">
+        <div class="field"><label>Retornos 72h</label><input type="number" id="ret72" placeholder="0" min="0"></div>
+        <div class="field"><label>Deducciones</label><input type="number" id="deducciones" placeholder="0" min="0"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--navy-mid)"></span>Notas</div>
+    <div class="field"><textarea id="notas" placeholder="Observaciones adicionales..."></textarea></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent)"></span>Credenciales de Ruta</div>
+    <div class="cred-row"><div class="cred-icon u">👤</div><div class="cred-info"><div class="cred-key">Usuario</div><div class="cred-val empty" id="dispUsuario">Selecciona una ruta</div></div></div>
+    <div class="cred-row"><div class="cred-icon p">🔑</div><div class="cred-info"><div class="cred-key">Password</div><div class="cred-val empty" id="dispPassword">Selecciona una ruta</div></div></div>
+  </div>
+  <button class="btn btn-primary" onclick="guardarRegistro()" id="saveBtn" style="margin-bottom:10px">💾 Guardar en Google Sheets</button>
+  <button class="btn btn-outline" onclick="limpiarFormulario()">🔄 Limpiar Formulario</button>
+</div>
+
+<!-- ═══ TAB: HISTORIAL ═══ -->
+<div id="view-historial" class="view">
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-val" id="statTotal">0</div><div class="stat-lbl">Total</div></div>
+    <div class="stat-box"><div class="stat-val" id="statHoy">0</div><div class="stat-lbl">Hoy</div></div>
+    <div class="stat-box"><div class="stat-val" id="statRutas">0</div><div class="stat-lbl">Rutas</div></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:14px">
+    <button class="btn btn-primary btn-sm" style="flex:1" onclick="syncAll()">🔄 Actualizar</button>
+    <button class="btn btn-danger btn-sm" style="flex:1" onclick="limpiarTodo()">🗑️ Borrar Todo</button>
+  </div>
+  <div id="listaRegistros"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Sin registros aún.<br>Ve a "Registro" para agregar.</div></div></div>
+</div>
+
+<!-- ═══ TAB: LISTAS ═══ -->
+<div id="view-listas" class="view">
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Drivers</div>
+    <div id="listaDrivers" class="list-items"></div>
+    <div class="add-item-row"><input type="text" id="nuevoDriver" placeholder="Nuevo driver..."><button class="btn btn-primary btn-sm" onclick="addItem('drivers','nuevoDriver')">+ Add</button></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--blue)"></span>Rutas + Credenciales</div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:10px">Usuario y contraseña se autocompletarán al seleccionar la ruta (BUSCARV automático).</p>
+    <table class="cred-table"><thead><tr><th>RUTA</th><th>USUARIO</th><th>PASSWORD</th><th></th></tr></thead><tbody id="rutasBody"></tbody></table>
+    <div class="add-item-row" style="margin-top:10px">
+      <input type="text" id="nRuta" placeholder="Ruta" style="max-width:90px">
+      <input type="text" id="nUser" placeholder="Usuario">
+      <input type="text" id="nPass" placeholder="Password">
+      <button class="btn btn-primary btn-sm" onclick="addRuta()">+</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent)"></span>Estado de Ruta</div>
+    <div id="listaEstados" class="list-items"></div>
+    <div class="add-item-row"><input type="text" id="nuevoEstado" placeholder="Nuevo estado..."><button class="btn btn-primary btn-sm" onclick="addItem('estados','nuevoEstado')">+ Add</button></div>
+  </div>
+  <button class="btn btn-accent" onclick="guardarListas()" id="saveListsBtn">✅ Guardar Listas en Google Sheets</button>
+</div>
+
+<script>
+// ═══════════ PWA SETUP ═══════════
+(function(){
+  try{
+    var cv=document.createElement('canvas');cv.width=cv.height=512;
+    var cx=cv.getContext('2d');cx.fillStyle='#0F1E35';cx.beginPath();cx.roundRect?cx.roundRect(0,0,512,512,80):cx.rect(0,0,512,512);cx.fill();
+    cx.font='290px serif';cx.textAlign='center';cx.fillText('🚚',256,360);
+    var icon=cv.toDataURL('image/png');
+    var mf={name:'GestiónRutas',short_name:'GRutas',start_url:location.href,display:'standalone',orientation:'portrait',background_color:'#0F1E35',theme_color:'#0F1E35',icons:[{src:icon,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:icon,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+    var bl=new Blob([JSON.stringify(mf)],{type:'application/manifest+json'});
+    var lk=document.createElement('link');lk.rel='manifest';lk.href=URL.createObjectURL(bl);document.head.appendChild(lk);
+    var al=document.createElement('link');al.rel='apple-touch-icon';al.href=icon;document.head.appendChild(al);
+  }catch(e){}
+  if('serviceWorker' in navigator && location.protocol==='https:'){
+    var sw="const V='gr-v2';self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.add(new Request(self.location.href,{cache:'reload'})).catch(()=>{})));self.skipWaiting();});self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim());});self.addEventListener('fetch',e=>{if(e.request.url.includes('script.google.com'))return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(rs=>{if(rs.status===200){var cl=rs.clone();caches.open(V).then(c=>c.put(e.request,cl));}return rs;}).catch(()=>caches.match(e.request))));});";
+    try{var sb=new Blob([sw],{type:'text/javascript'});navigator.serviceWorker.register(URL.createObjectURL(sb)).catch(function(){});}catch(e){}
+  }
+})();
+
+var _dip=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();_dip=e;document.getElementById('installBanner').classList.add('visible');});
+function promptInstall(){if(_dip){_dip.prompt();_dip.userChoice.then(function(){_dip=null;document.getElementById('installBanner').classList.remove('visible');});}}
+
+// ═══════════ STATE ═══════════
+var DEF={drivers:['Juan Pérez','Carlos López','María Gómez','Pedro Martínez','Ana Torres'],rutas:[{ruta:'RUTA 001',usuario:'user_ruta001',password:'pass_r001#'},{ruta:'RUTA 002',usuario:'user_ruta002',password:'pass_r002#'},{ruta:'RUTA 003',usuario:'user_ruta003',password:'pass_r003#'},{ruta:'RUTA 004',usuario:'user_ruta004',password:'pass_r004#'},{ruta:'RUTA 005',usuario:'user_ruta005',password:'pass_r005#'}],estados:['Abierta','Cerrada','En Proceso','Suspendida']};
+var apiUrl=localStorage.getItem('gr_apiUrl')||'';
+var listas=JSON.parse(localStorage.getItem('gr_listas'))||JSON.parse(JSON.stringify(DEF));
+var registros=JSON.parse(localStorage.getItem('gr_registros'))||[];
+var editingId=null;
+
+// ═══════════ API ═══════════
+async function apiGet(action){
+  var r=await fetch(apiUrl+'?action='+action,{redirect:'follow'});
+  var d=await r.json();if(d.error)throw new Error(d.error);return d;
+}
+async function apiPost(payload){
+  var r=await fetch(apiUrl,{method:'POST',body:JSON.stringify(payload),redirect:'follow'});
+  var d=await r.json();if(d.error)throw new Error(d.error);return d;
+}
+function hasApi(){return!!apiUrl;}
+
+// ═══════════ SYNC ═══════════
+function setSS(state,txt){var p=document.getElementById('syncPill');p.className='sync-pill '+state;document.getElementById('syncTxt').textContent=txt;}
+
+async function syncAll(){
+  if(!hasApi()){setSS('err','Sin config');return;}
+  setSS('syncing','Sincronizando...');
+  try{
+    var res=await Promise.all([apiGet('getRecords'),apiGet('getLists')]);
+    registros=res[0].map(norm);listas=res[1];
+    localStorage.setItem('gr_registros',JSON.stringify(registros));
+    localStorage.setItem('gr_listas',JSON.stringify(listas));
+    renderDropdowns();renderRegistros();renderListEditor();
+    setSS('ok','Sincronizado ✓');
+  }catch(e){setSS('err','↺ caché');showToast('Error sync: '+e.message,'err');}
+}
+
+function norm(row){
+  return{
+    id:String(row['ID']||row.id||Date.now()),
+    fecha:row['FECHA']||row.fecha||'',
+    driver:row['DRIVER']||row.driver||'',
+    ruta:row['RUTA']||row.ruta||'',
+    totalDobles:Number(row['TOTAL DOBLES']||row.totalDobles||0),
+    totalRegulares:Number(row['TOTAL REGULARES']||row.totalRegulares||0),
+    estadoRuta:row['ESTADO DE LA RUTA']||row.estadoRuta||'',
+    ret24:Number(row['RETORNOS 24h']||row.ret24||0),
+    ret48:Number(row['RETORNOS 48h']||row.ret48||0),
+    ret72:Number(row['RETORNOS 72h']||row.ret72||0),
+    deducciones:Number(row['DEDUCCIONES']||row.deducciones||0),
+    pctRuta:Number(String(row['% DE LA RUTA']||row.pctRuta||'0').replace('%',''))||0,
+    notas:row['NOTAS']||row.notas||'',
+    usuario:row['USUARIO']||row.usuario||'',
+    password:row['PASSWORD']||row.password||''
+  };
+}
+
+// ═══════════ INIT ═══════════
+document.addEventListener('DOMContentLoaded',function(){
+  setToday();updateHeaderDate();renderDropdowns();renderRegistros();renderListEditor();
+  if(!apiUrl){openSetup();setSS('err','Sin configurar');}
+  else{setSS('syncing','Cargando...');syncAll();}
+});
+function setToday(){var d=new Date();document.getElementById('fecha').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function updateHeaderDate(){var M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],d=new Date();document.getElementById('headerDate').textContent=d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear();}
+
+// ═══════════ SETUP MODAL ═══════════
+function openSetup(){document.getElementById('apiUrlInput').value=apiUrl;document.getElementById('setupModal').classList.remove('hidden');}
+function closeSetup(){document.getElementById('setupModal').classList.add('hidden');}
+function overlayClick(e,id){if(e.target===document.getElementById(id))if(id==='editModal')closeEdit();}
+
+async function saveApiUrl(){
+  var v=document.getElementById('apiUrlInput').value.trim();
+  if(!v||!v.includes('script.google.com')){showToast('Ingresa una URL válida de Apps Script','err');return;}
+  var btn=document.getElementById('connectBtn');btn.textContent='⌛ Configurando...';btn.classList.add('btn-loading');
+  apiUrl=v;localStorage.setItem('gr_apiUrl',apiUrl);
+  try{await apiGet('setup');showToast('¡Conectado! Hojas configuradas ✓','ok');closeSetup();syncAll();}
+  catch(e){showToast('Error: '+e.message,'err');}
+  finally{btn.textContent='🔗 Conectar y Configurar Hojas';btn.classList.remove('btn-loading');}
+}
+
+// ═══════════ TABS ═══════════
+function switchTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+  document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active');});
+  document.querySelector('[onclick="switchTab(\''+tab+'\')"]').classList.add('active');
+  document.getElementById('view-'+tab).classList.add('active');
+  if(tab==='historial'){renderRegistros();syncAll();}
+  if(tab==='listas')renderListEditor();
+}
+
+// ═══════════ DROPDOWNS ═══════════
+function renderDropdowns(){
+  fillSel('driver',listas.drivers,true);fillSel('ruta',listas.rutas.map(function(r){return r.ruta;}),true);fillSel('estadoRuta',listas.estados,true);
+  fillSel('e-driver',listas.drivers,false);fillSel('e-ruta',listas.rutas.map(function(r){return r.ruta;}),false);fillSel('e-estadoRuta',listas.estados,false);
+}
+function fillSel(id,items,def){
+  var s=document.getElementById(id);if(!s)return;var cur=s.value;
+  s.innerHTML=def?'<option value="">— Seleccionar —</option>':'';
+  items.forEach(function(it){var o=document.createElement('option');o.value=o.textContent=it;s.appendChild(o);});
+  if(cur)s.value=cur;
+}
+
+// ═══════════ CREDENTIALS (BUSCARV) ═══════════
+function actualizarCred(){
+  var found=listas.rutas.find(function(r){return r.ruta===document.getElementById('ruta').value;});
+  setCred('dispUsuario',found&&found.usuario);setCred('dispPassword',found&&found.password);
+}
+function setCred(id,val){var el=document.getElementById(id);if(!el)return;if(val){el.textContent=val;el.classList.remove('empty');}else{el.textContent='Selecciona una ruta';el.classList.add('empty');}}
+
+// ═══════════ PCT ═══════════
+function calcPct(){var d=+document.getElementById('totalDobles').value||0,r=+document.getElementById('totalRegulares').value||0;document.getElementById('pctRuta').textContent=pct(d,r)+'%';}
+function calcPctEdit(){var d=+document.getElementById('e-totalDobles').value||0,r=+document.getElementById('e-totalRegulares').value||0;document.getElementById('e-pctRuta').textContent=pct(d,r)+'%';}
+function pct(d,r){return(d+r)>0?Math.round(d/(d+r)*100):0;}
+
+// ═══════════ SAVE RECORD ═══════════
+async function guardarRegistro(){
+  if(!hasApi()){openSetup();return;}
+  var fecha=document.getElementById('fecha').value;
+  if(!fecha){showToast('Selecciona la fecha','err');return;}
+  var rv=document.getElementById('ruta').value,cred=listas.rutas.find(function(r){return r.ruta===rv;})||{};
+  var d=+document.getElementById('totalDobles').value||0,r=+document.getElementById('totalRegulares').value||0;
+  var rec={fecha:fecha,driver:document.getElementById('driver').value,ruta:rv,totalDobles:d,totalRegulares:r,estadoRuta:document.getElementById('estadoRuta').value,ret24:+document.getElementById('ret24').value||0,ret48:+document.getElementById('ret48').value||0,ret72:+document.getElementById('ret72').value||0,deducciones:+document.getElementById('deducciones').value||0,pctRuta:pct(d,r),notas:document.getElementById('notas').value,usuario:cred.usuario||'',password:cred.password||''};
+  var btn=document.getElementById('saveBtn');btn.textContent='⌛ Guardando...';btn.classList.add('btn-loading');
+  try{
+    var res=await apiPost({action:'saveRecord',record:rec});
+    rec.id=res.id||String(Date.now());
+    registros.unshift(rec);localStorage.setItem('gr_registros',JSON.stringify(registros));
+    showToast('¡Guardado en Google Sheets! ✓','ok');limpiarFormulario();renderRegistros();
+  }catch(e){showToast('Error: '+e.message,'err');}
+  finally{btn.textContent='💾 Guardar en Google Sheets';btn.classList.remove('btn-loading');}
+}
+
+function limpiarFormulario(){
+  setToday();
+  ['driver','ruta','estadoRuta'].forEach(function(id){document.getElementById(id).value='';});
+  ['totalDobles','totalRegulares','ret24','ret48','ret72','deducciones'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('notas').value='';document.getElementById('pctRuta').textContent='0%';actualizarCred();
+}
+
+// ═══════════ EDIT MODAL ═══════════
+function openEdit(id){
+  var rec=registros.find(function(r){return String(r.id)===String(id);});if(!rec)return;
+  editingId=String(id);
+  document.getElementById('e-fecha').value=rec.fecha;
+  document.getElementById('e-driver').value=rec.driver;
+  document.getElementById('e-estadoRuta').value=rec.estadoRuta;
+  document.getElementById('e-ruta').value=rec.ruta;
+  document.getElementById('e-totalDobles').value=rec.totalDobles;
+  document.getElementById('e-totalRegulares').value=rec.totalRegulares;
+  document.getElementById('e-ret24').value=rec.ret24;
+  document.getElementById('e-ret48').value=rec.ret48;
+  document.getElementById('e-ret72').value=rec.ret72;
+  document.getElementById('e-deducciones').value=rec.deducciones;
+  document.getElementById('e-notas').value=rec.notas;
+  document.getElementById('e-pctRuta').textContent=rec.pctRuta+'%';
+  document.getElementById('editModal').classList.remove('hidden');
+  document.body.style.overflow='hidden';
+}
+function closeEdit(){document.getElementById('editModal').classList.add('hidden');document.body.style.overflow='';editingId=null;}
+
+async function saveEdit(){
+  if(!editingId)return;
+  var d=+document.getElementById('e-totalDobles').value||0,r=+document.getElementById('e-totalRegulares').value||0;
+  var rv=document.getElementById('e-ruta').value,cred=listas.rutas.find(function(x){return x.ruta===rv;})||{};
+  var upd={id:editingId,fecha:document.getElementById('e-fecha').value,driver:document.getElementById('e-driver').value,ruta:rv,totalDobles:d,totalRegulares:r,estadoRuta:document.getElementById('e-estadoRuta').value,ret24:+document.getElementById('e-ret24').value||0,ret48:+document.getElementById('e-ret48').value||0,ret72:+document.getElementById('e-ret72').value||0,deducciones:+document.getElementById('e-deducciones').value||0,pctRuta:pct(d,r),notas:document.getElementById('e-notas').value,usuario:cred.usuario||'',password:cred.password||''};
+  var btn=document.getElementById('updateBtn');btn.textContent='⌛ Actualizando...';btn.classList.add('btn-loading');
+  try{
+    if(hasApi())await apiPost({action:'updateRecord',record:upd});
+    var idx=registros.findIndex(function(x){return String(x.id)===editingId;});
+    if(idx!==-1)registros[idx]=upd;
+    localStorage.setItem('gr_registros',JSON.stringify(registros));
+    closeEdit();renderRegistros();showToast('¡Registro actualizado! ✓','ok');
+  }catch(e){showToast('Error: '+e.message,'err');}
+  finally{btn.textContent='✅ Actualizar Registro';btn.classList.remove('btn-loading');}
+}
+
+// ═══════════ DELETE ═══════════
+async function eliminarRegistro(id){
+  if(!confirm('¿Eliminar este registro de Google Sheets?'))return;
+  try{
+    if(hasApi())await apiPost({action:'deleteRecord',id:String(id)});
+    registros=registros.filter(function(r){return String(r.id)!==String(id);});
+    localStorage.setItem('gr_registros',JSON.stringify(registros));
+    renderRegistros();showToast('Registro eliminado','warn');
+  }catch(e){showToast('Error: '+e.message,'err');}
+}
+
+async function limpiarTodo(){
+  if(!confirm('¿Borrar TODOS los registros de Google Sheets? No se puede deshacer.'))return;
+  setSS('syncing','Borrando...');
+  try{
+    for(var i=0;i<registros.length;i++){if(hasApi())await apiPost({action:'deleteRecord',id:String(registros[i].id)});}
+    registros=[];localStorage.setItem('gr_registros',JSON.stringify(registros));
+    renderRegistros();showToast('Todos eliminados','warn');setSS('ok','Sincronizado ✓');
+  }catch(e){showToast('Error: '+e.message,'err');setSS('err','Error');}
+}
+
+// ═══════════ RENDER RECORDS ═══════════
+function renderRegistros(){
+  var cont=document.getElementById('listaRegistros'),today=new Date().toISOString().split('T')[0];
+  var rutasSet=new Set(registros.map(function(r){return r.ruta;}).filter(Boolean));
+  document.getElementById('statTotal').textContent=registros.length;
+  document.getElementById('statHoy').textContent=registros.filter(function(r){return r.fecha===today;}).length;
+  document.getElementById('statRutas').textContent=rutasSet.size;
+  if(!registros.length){cont.innerHTML='<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Sin registros aún.<br>Ve a "Registro" para agregar.</div></div>';return;}
+  cont.innerHTML=registros.map(function(rec){
+    var slug=(rec.estadoRuta||'').toLowerCase().replace(/\s+/g,'-').replace(/[^a-z-]/g,'');
+    var chips='';
+    if(rec.ret24>0)chips+='<span class="rec-chip">24h: '+rec.ret24+'</span>';
+    if(rec.ret48>0)chips+='<span class="rec-chip">48h: '+rec.ret48+'</span>';
+    if(rec.ret72>0)chips+='<span class="rec-chip">72h: '+rec.ret72+'</span>';
+    if(rec.deducciones>0)chips+='<span class="rec-chip">Ded: '+rec.deducciones+'</span>';
+    var notas=rec.notas?'<div style="margin-top:8px;font-size:11px;color:var(--muted);padding-top:8px;border-top:1px solid var(--border)">📝 '+esc(rec.notas)+'</div>':'';
+    var sid=esc(String(rec.id));
+    return '<div class="record-card estado-'+slug+'"><div class="rec-top"><div class="rec-ruta">'+esc(rec.ruta||'—')+'</div><div class="rec-fecha">'+fmtFecha(rec.fecha)+'</div></div><div style="margin-top:4px;margin-bottom:6px"><span class="status-badge status-'+slug+'">'+esc(rec.estadoRuta||'—')+'</span></div><div class="rec-row"><span class="rec-chip">🚗 '+esc(rec.driver||'—')+'</span><span class="rec-chip hi">Dobles: '+rec.totalDobles+'</span><span class="rec-chip hi">Reg: '+rec.totalRegulares+'</span><span class="rec-chip">📊 '+rec.pctRuta+'%</span>'+chips+'</div>'+notas+'<div class="rec-actions"><div class="rec-btn edit" onclick="openEdit(\''+sid+'\')">✏️</div><div class="rec-btn del" onclick="eliminarRegistro(\''+sid+'\')">🗑️</div></div></div>';
+  }).join('');
+}
+
+function fmtFecha(f){if(!f)return'—';var M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];try{var p=String(f).split('T')[0].split('-');return p[2]+' '+M[parseInt(p[1])-1]+' '+p[0];}catch(e){return String(f);}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ═══════════ LISTS EDITOR ═══════════
+function renderListEditor(){
+  document.getElementById('listaDrivers').innerHTML=listas.drivers.map(function(d,i){return'<div class="list-item"><input type="text" value="'+esc(d)+'" oninput="listas.drivers['+i+']=this.value"><span class="list-item-del" onclick="removeItem(\'drivers\','+i+')">✕</span></div>';}).join('');
+  document.getElementById('listaEstados').innerHTML=listas.estados.map(function(e,i){return'<div class="list-item"><input type="text" value="'+esc(e)+'" oninput="listas.estados['+i+']=this.value"><span class="list-item-del" onclick="removeItem(\'estados\','+i+')">✕</span></div>';}).join('');
+  document.getElementById('rutasBody').innerHTML=listas.rutas.map(function(r,i){return'<tr><td><input type="text" value="'+esc(r.ruta)+'" oninput="listas.rutas['+i+'].ruta=this.value"></td><td><input type="text" value="'+esc(r.usuario)+'" oninput="listas.rutas['+i+'].usuario=this.value"></td><td><input type="password" value="'+esc(r.password)+'" oninput="listas.rutas['+i+'].password=this.value" onfocus="this.type=\'text\'" onblur="this.type=\'password\'"></td><td><span class="list-item-del" onclick="removeRuta('+i+')">✕</span></td></tr>';}).join('');
+}
+function removeItem(k,i){listas[k].splice(i,1);renderListEditor();}
+function removeRuta(i){listas.rutas.splice(i,1);renderListEditor();}
+function addItem(k,inputId){var el=document.getElementById(inputId),v=el.value.trim();if(!v){showToast('Escribe un valor primero','err');return;}listas[k].push(v);el.value='';renderListEditor();}
+function addRuta(){var r=document.getElementById('nRuta').value.trim(),u=document.getElementById('nUser').value.trim(),p=document.getElementById('nPass').value.trim();if(!r){showToast('Ingresa el nombre de la ruta','err');return;}listas.rutas.push({ruta:r,usuario:u,password:p});['nRuta','nUser','nPass'].forEach(function(id){document.getElementById(id).value='';});renderListEditor();}
+
+async function guardarListas(){
+  localStorage.setItem('gr_listas',JSON.stringify(listas));renderDropdowns();
+  if(!hasApi()){showToast('Listas guardadas localmente','ok');return;}
+  var btn=document.getElementById('saveListsBtn');btn.textContent='⌛ Guardando...';btn.classList.add('btn-loading');
+  try{await apiPost({action:'saveLists',lists:listas});showToast('¡Listas guardadas en Google Sheets! ✓','ok');}
+  catch(e){showToast('Error: '+e.message+' (guardado local)','err');}
+  finally{btn.textContent='✅ Guardar Listas en Google Sheets';btn.classList.remove('btn-loading');}
+}
+
+// ═══════════ TOAST ═══════════
+var _tt;
+function showToast(msg,type){var t=document.getElementById('toast');t.textContent=msg;t.className=type?'show '+type:'show';clearTimeout(_tt);_tt=setTimeout(function(){t.className='';},3000);}
+</script>
+</body>
+</html>
